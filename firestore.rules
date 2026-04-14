@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: plants
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required)
+    //   - scientificName: string (required)
+    //   - description: string
+    //   - medicinalUses: list
+    //   - isEdible: bool
+    //   - careInstructions: string
+    //   - latitude: number (required)
+    //   - longitude: number (required)
+    //   - authorId: string (required)
+    //   - authorName: string
+    //   - imageUrl: string
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: users
+    // Document ID: userId
+    // Fields:
+    //   - name: string (required)
+    //   - email: string (required)
+    //   - role: string (required, enum: ['user', 'admin', 'expert'])
+    //   - points: int
+    //   - level: string
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "neutraedson@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidPlant(data) {
+      return data.keys().hasAll(['name', 'scientificName', 'latitude', 'longitude', 'authorId', 'createdAt']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.scientificName is string && data.scientificName.size() < 100 &&
+             data.latitude is number && data.longitude is number &&
+             data.authorId == request.auth.uid &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['name', 'email', 'role']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.email is string && isValidEmail(data.email) &&
+             data.role in ['user', 'admin', 'expert'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /plants/{plantId} {
+      allow read: if true; // Publicly readable
+      allow create: if isAuthenticated() && isValidPlant(request.resource.data);
+      allow update: if isAuthenticated() && (isOwner(resource.data.authorId) || isAdmin()) && isValidPlant(request.resource.data);
+      allow delete: if isAuthenticated() && (isOwner(resource.data.authorId) || isAdmin());
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated(); // Authenticated users can see profiles (for community features)
+      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == 'user';
+      allow update: if isAuthenticated() && (isOwner(userId) || isAdmin()) && isValidUser(request.resource.data) && 
+                    (isAdmin() || request.resource.data.role == resource.data.role);
+      allow delete: if isAdmin();
+    }
+    
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}

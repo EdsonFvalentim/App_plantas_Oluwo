@@ -1,0 +1,6 @@
+{
+  "name": "Semente",
+  "description": "Conectando pessoas à natureza através de um mapa colaborativo e identificação de plantas por IA.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": []
+}

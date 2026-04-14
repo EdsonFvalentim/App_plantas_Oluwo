@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "PlantMapping": {
+      "title": "Plant Mapping",
+      "description": "A record of a plant identified and mapped by a user.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Common name of the plant" },
+        "scientificName": { "type": "string", "description": "Scientific name of the plant" },
+        "description": { "type": "string", "description": "Short description of the plant" },
+        "medicinalUses": { "type": "array", "items": { "type": "string" } },
+        "isEdible": { "type": "boolean" },
+        "careInstructions": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "scientificName", "latitude", "longitude", "authorId", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Profile information for a Semente user.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["user", "admin", "expert"] },
+        "points": { "type": "integer" },
+        "level": { "type": "string" }
+      },
+      "required": ["name", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/plants/{plantId}": {
+      "schema": "PlantMapping",
+      "description": "Global collection of mapped plants."
+    },
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile data."
+    }
+  }
+}
